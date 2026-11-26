@@ -47,17 +47,23 @@ spec:
     spec:
       # Postgres flushes and shuts down cleanly on SIGTERM; give it time to.
       terminationGracePeriodSeconds: 60
-      # Start directly as the image's postgres user (uid 70 in the alpine
-      # image), which already owns the data. Started as root, the image's
-      # entrypoint switches user with gosu, and gosu hangs on the nodes since
-      # their 17 Nov 2026 reboot into kernel 7.0.0-43 (spins at 100% CPU, never
-      # starts Postgres; reproduced in throwaway pods on both workers). As
-      # uid 70 the entrypoint skips gosu. No fsGroup: Postgres refuses a data
-      # folder that is group-writable.
+      # Since the nodes rebooted into a new Ubuntu kernel (7.0.0-43) on
+      # 17 Nov 2026, containerd's default AppArmor profile blocks signals
+      # between processes inside the container ("kill: Permission denied").
+      # Postgres's processes wake each other with signals, so it hung at
+      # startup (and gosu in the entrypoint spun forever). Proven in throwaway
+      # pods: default profile -> kill denied, gosu hangs; Unconfined -> both
+      # fine. Unconfined for this pod only, until the node-side fix
+      # (containerd / AppArmor update) lands.
+      # Also: start directly as the image's postgres user (uid 70, owns the
+      # data), so the entrypoint needs no gosu at all. No fsGroup: Postgres
+      # refuses a group-writable data folder.
       securityContext:
         runAsUser: 70
         runAsGroup: 70
         runAsNonRoot: true
+        appArmorProfile:
+          type: Unconfined
       containers:
         - name: postgres
           image: {{ .Values.postgres.image }}
