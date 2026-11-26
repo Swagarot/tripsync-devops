@@ -47,6 +47,17 @@ spec:
     spec:
       # Postgres flushes and shuts down cleanly on SIGTERM; give it time to.
       terminationGracePeriodSeconds: 60
+      # Start directly as the image's postgres user (uid 70 in the alpine
+      # image), which already owns the data. Started as root, the image's
+      # entrypoint switches user with gosu, and gosu hangs on the nodes since
+      # their 17 Nov 2026 reboot into kernel 7.0.0-43 (spins at 100% CPU, never
+      # starts Postgres; reproduced in throwaway pods on both workers). As
+      # uid 70 the entrypoint skips gosu. No fsGroup: Postgres refuses a data
+      # folder that is group-writable.
+      securityContext:
+        runAsUser: 70
+        runAsGroup: 70
+        runAsNonRoot: true
       containers:
         - name: postgres
           image: {{ .Values.postgres.image }}
