@@ -1,3 +1,5 @@
+> **Archived.** This project now lives in one repository, with this repo's full history: **[Swagarot/tripsync-devops-project](https://github.com/Swagarot/tripsync-devops-project)**.
+
 # tripsync-devops
 
 Infrastructure, deployment and operations for **TripSync**, an offline-first,
